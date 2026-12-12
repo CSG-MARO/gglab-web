@@ -1,0 +1,10 @@
+# GG랩 사이트 (정적 웹, 빌드 없음)
+
+- 파일: index.html, app.css, app.js, icons.js
+- 로컬에서 보기: 이 폴더에서 `python3 -m http.server` 후 http://localhost:8000
+- 화면 주소: #home, #review, #upload, #board, #profile, #points, #alerts, #start, #done
+- 아이콘: icons.js 한 곳에 모아 둠. 아이콘 스타일(A/B/C)이 정해지면 이 파일만 바꾸면 됨.
+- 데이터: 지금은 예시 데이터 + 브라우저 localStorage(키 gglab.v1). 서버, 로그인, 실제 AI 사망 장면 분석은 아직 없음.
+- 업로드한 영상은 그 브라우저 탭 안에서만 재생됨(새로고침하면 파일은 사라지고 댓글은 남음).
+- 점검 도구: tools/TOOLS.md (check.js, flow.js, board.js)
+- 쓰는 도구는 무료만: Blender, Python·NumPy, Poly Haven CC0, 직접 만든 SVG. ChatGPT 이미지 생성·Tripo는 쓰지 않음.

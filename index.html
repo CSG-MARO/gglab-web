@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GG랩</title>
+<meta name="claude:search" content="GG랩은 직접 녹화한 오버워치 경기 영상을 올리고, 친구나 커뮤니티 리뷰어가 장면마다 시간 댓글과 드로잉으로 피드백을 남기는 사이트예요. 쌓인 피드백은 매주 고칠 점 3개로 정리되고, 리뷰 요청 게시판에서 리뷰하면 포인트가 쌓여요. 어두운 HUD 격자 바탕에 시안 홀로그램 패널과 주황 버튼을 쓴 게임 분석 화면 느낌이에요.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Rajdhani:wght@600;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="fx" aria-hidden="true"><i class="sky"></i><i class="city"></i><i class="floor"></i><i class="rain"></i><i class="sweep"></i><i class="holo"></i></div>
+<header class="top">
+  <a class="logo" href="#home" aria-label="GG랩 홈"><span id="logo"></span><span><b>GG</b>랩</span></a>
+  <nav class="nav" id="nav" aria-label="주 메뉴"></nav>
+  <div class="tools">
+    <a class="acct" href="#login" id="acct">로그인</a>
+    <a class="pts num" href="#points" id="ptsTop" aria-label="내 포인트">0P</a>
+    <a class="bell" href="#alerts" aria-label="알림" id="bell"><span class="dot" id="bellDot"></span></a>
+    <a class="btn up" href="#upload" id="upTop">영상 올리기</a>
+  </div>
+</header>
+<main id="app" tabindex="-1"><p class="sub">불러오는 중…</p></main>
+<p class="foot mute">예시 영상과 다른 사람 닉네임은 보여 주기용이에요. 내 계정, 댓글, 포인트, 올린 영상은 이 기기(브라우저)에 저장돼요.</p>
+<nav class="tabbar" id="tabbar" aria-label="하단 메뉴"></nav>
+<div class="toast" id="toast" role="status"></div>
+<script src="icons.js"></script>
+<script src="store.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
