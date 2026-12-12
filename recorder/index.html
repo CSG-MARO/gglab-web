@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; media-src 'self' blob: mediastream:; img-src 'self' data: blob:; style-src 'self'">
+<title>GG랩 녹화기</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="logo">GG<b>랩</b> 녹화기</div>
+    <div id="status" class="status off"><i></i><span>꺼짐</span></div>
+  </header>
+
+  <section class="card main">
+    <button id="toggle" class="big">녹화 시작</button>
+    <p class="hint">켜 두면 화면을 계속 녹화하면서 <b>최근 장면만</b> 들고 있어요. 저장하지 않은 부분은 자동으로 지워져요.</p>
+    <div class="row">
+      <button id="saveNow" class="btn" disabled>방금 장면 저장</button>
+      <span class="key">단축키 <kbd id="hotkeyLabel">F9</kbd></span>
+    </div>
+    <p id="msg" class="msg"></p>
+  </section>
+
+  <section class="card">
+    <h2>설정</h2>
+    <label class="opt"><span>저장할 길이</span>
+      <select id="buf"><option value="20">약 20초</option><option value="30" selected>약 30초</option><option value="45">약 45초</option></select></label>
+    <label class="opt"><span>화질</span>
+      <select id="quality"><option value="720">720p (가벼움)</option><option value="1080">1080p (선명)</option></select></label>
+    <label class="opt"><span>단축키</span>
+      <select id="hotkey"><option>F9</option><option>F8</option><option>F10</option><option>Alt+F9</option><option>Ctrl+Shift+S</option></select></label>
+    <label class="opt check"><input type="checkbox" id="auto"><span>죽으면 자동 저장 <em>실험</em></span></label>
+    <p class="hint small">오버워치는 죽으면 화면이 회색으로 바뀌어요. 그걸 보고 자동으로 저장해요. 가끔 놓치거나 잘못 저장할 수 있어요.</p>
+  </section>
+
+  <section class="card">
+    <div class="row between"><h2>저장한 클립</h2><button id="openFolder" class="btn ghost sm">폴더 열기</button></div>
+    <ul id="clips"><li class="empty">아직 없어요</li></ul>
+    <button id="openSite" class="btn wide">GG랩에 올리러 가기</button>
+    <p class="hint small">GG랩 업로드 화면에서 위 폴더의 클립 파일을 골라 올리면 돼요.</p>
+  </section>
+
+  <video id="preview" muted playsinline></video>
+  <script src="node_modules/fix-webm-duration/fix-webm-duration.js"></script>
+  <script src="renderer.js"></script>
+</body>
+</html>
