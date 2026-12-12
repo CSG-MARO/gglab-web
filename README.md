@@ -2,6 +2,7 @@
 
 - 파일: index.html, app.css, app.js, icons.js
 - 로컬에서 보기: 이 폴더에서 `python3 -m http.server` 후 http://localhost:8000
+- 홈 꾸미기: 맨 위 "선수 카드"(티어 배지·닉네임·역할·지킨 비율·해결 수·포인트), 할 일은 큰 아이콘 타일, 고칠 점은 원형 진행 표시. 코드는 app.js의 homeTop, app.css의 "홈 꾸미기".
 - AI 코치: 홈 위쪽 대화 칸. 받은 리뷰와 고칠 점 기록을 규칙으로 읽고 답해요(진짜 AI 아님, 서버 없음). 코드는 app.js의 coachAnswer.
 - 메뉴: 홈(#home) · 내 영상(#mine) · 리뷰하기(#board) · 내 정보(#profile, 포인트 #points 포함)
 - 그 밖의 화면: #review(영상 보기·리뷰), #upload, #alerts, #start, #done, #login
