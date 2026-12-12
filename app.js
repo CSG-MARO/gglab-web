@@ -114,10 +114,7 @@ const pip = s => s.split('').map(c => `<i style="background:${c === 'o' ? '#3DF0
 function home() {
   const act = S.fixes.filter(f => !f.done);
   const feed = S.comments.filter(c => !c.ai && !c.mine && vidOf(c.vid)?.owner === 'me').slice(0, 4);
-  const mine = S.videos.filter(v => v.owner === 'me');
   return `
-  ${S.onb ? '' : `<div class="panel" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><div style="flex:1 1 260px"><b>처음 오셨나요?</b> <span class="sub">역할과 영웅을 고르면 같은 영웅을 하는 리뷰어를 먼저 연결해 드려요.</span></div><a class="btn" href="#start">1분 만에 시작하기</a></div>`}
-  <form id="pf" class="panel copyrow" style="flex-wrap:wrap"><label class="f" style="flex:1 1 260px">받은 코드 붙여넣기 <span class="mute">친구가 보낸 리뷰 부탁이나 답장을 통째로 붙여 넣어요</span><input name="r" placeholder="GG랩 리뷰 코드예요… r=1abc" autocomplete="off"></label><button class="btn ghost sm" style="align-self:end">열기</button></form>
   <section class="cols">
     <div class="stackv">
       <div class="head"><h1>이번 주 고칠 점 ${act.length > 3 ? 3 : act.length}개</h1><span class="mute">리뷰 댓글에서 "추적하기"를 누른 고칠 점이에요 · 5판 연속 지키면 해결</span></div>
@@ -142,10 +139,6 @@ function home() {
           <span style="margin-left:auto">${S.acked[c.id] ? '<span class="ok">이해했어요 ✓</span>' : `<button class="btn ghost sm" data-ack="${c.id}">이해했어요</button>`}</span></div>
       </div>`).join('')}
     </aside>
-  </section>
-  <section class="stackv">
-    <div class="head"><h2>내 영상</h2><a href="#upload">+ 새 영상 올리기</a></div>
-    <div class="vids">${mine.map(vidCard).join('')}</div>
   </section>`;
 }
 const vidCard = v => {
@@ -384,6 +377,7 @@ function board() {
   const ago = h => h < 1 ? '방금' : h < 24 ? h + '시간 전' : Math.floor(h / 24) + '일 전';
   const rk = S.helpfulCount >= 40 ? 'rank-tactician' : 'rank-analyst';
   return `<div class="head"><h1>리뷰 요청 게시판</h1><span class="sub">리뷰를 기다리는 영상 ${reqs.length}개 · 리뷰하면 포인트가 쌓여요</span></div>
+  <form id="pf" class="panel copyrow" style="flex-wrap:wrap"><label class="f" style="flex:1 1 260px">친구가 보낸 리뷰 부탁 열기 <span class="mute">카톡이나 디스코드로 받은 코드를 통째로 붙여 넣어요</span><input name="r" placeholder="GG랩 리뷰 코드예요… r=1abc" autocomplete="off"></label><button class="btn ghost sm" style="align-self:end">열기</button></form>
   <section class="cols">
     <div class="stackv">
       <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end">
@@ -406,14 +400,7 @@ function board() {
       </div>`).join('') || '<p class="sub">조건에 맞는 요청이 없어요.</p>'}
     </div>
     <aside class="stackv">
-      <div class="panel">
-        <div class="head"><h2>내 리뷰 포인트</h2><a class="num" href="#points" style="font-size:26px;color:var(--gold)">${S.points}P</a></div>
-        <h3 style="margin:14px 0 4px">쌓는 법</h3>
-        <div class="kv"><span>리뷰 1개 남기기</span><b class="num">+10P</b></div><div class="kv"><span>하루 넘게 기다린 영상 리뷰</span><b class="num">+5P 추가</b></div><div class="kv"><span>받은 사람이 "도움이 됐어요"</span><b class="num">+15P</b></div>
-        <h3 style="margin:14px 0 4px">쓰는 곳</h3>
-        <div class="kv"><span>내 요청 우선 노출 (24시간)</span><b class="num">30P</b></div><div class="kv"><span>상위 리뷰어에게 요청</span><b class="num">80P</b></div><div class="kv"><span>유료 기능 7일 체험</span><b class="num">100P</b></div>
-        <p class="mute" style="margin:10px 0 0">포인트는 현금으로 바꿀 수 없어요.</p>
-      </div>
+      <a class="panel" href="#points" style="display:flex;align-items:center;gap:10px;color:var(--ink)"><span style="flex:1">내 리뷰 포인트 <span class="mute">· 쌓는 법과 쓰는 곳</span></span><b class="num" style="font-size:22px;color:var(--gold)">${S.points}P</b></a>
       <div class="panel">
         <h2 style="margin-bottom:2px">별점 높은 리뷰어</h2><span class="mute" style="font-size:13px">받은 사람이 준 별점 평균 · 평가가 적으면 조금 낮게 쳐요</span>
         ${leaders().slice(0, 5).map((r, i) => `<div class="lead"><span class="num">${i + 1}</span><b style="flex:1;display:flex;align-items:center;gap:6px">${esc(r.name)}${i === 0 ? `<span style="width:22px;display:inline-flex">${I.mvp}</span>` : ''}</b><span class="mute"><b style="color:var(--gold)">★${r.avg.toFixed(1)}</b> · 평가 ${r.cnt} · 리뷰 ${r.reviews}</span></div>`).join('')}
@@ -702,10 +689,10 @@ function ensureBlob(v) {
 /* ---------- 링크로 리뷰 부탁하기 ----------
    서버가 없어서 링크 안에 내용을 담아요. 영상 파일은 링크에 못 담아서 따로 보내야 해요(리플레이 코드는 그대로 담겨요). */
 function shareBox(v) {
+  if (!v.share) return `<div class="panel" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 14px"><span style="flex:1 1 240px">친구·팀원에게도 부탁하고 싶나요? <span class="mute">가입 없이 링크만 열면 돼요</span></span><button type="button" class="btn ghost sm" data-share="${v.id}">리뷰 부탁 링크 만들기</button></div>`;
   return `<div class="panel stackv" style="gap:10px"><div class="head"><b style="font-size:17px">친구·팀원에게 리뷰 부탁하기</b><span class="mute">가입 없이 링크만 열면 돼요</span></div>
-    ${v.share ? `<div class="copyrow"><input readonly id="shUrl" value="${esc(v.share)}" aria-label="리뷰 부탁 링크"><button type="button" class="btn sm" data-copy="shUrl">복사</button></div>
-      <span class="mute" style="font-size:13px">${v.kind === 'code' ? '리플레이 코드가 링크에 들어 있어요. ' : '영상 파일은 링크에 안 담겨요. 디스코드 같은 곳으로 파일도 같이 보내 주세요. '}복사해서 카톡이나 디스코드로 보내면, 친구는 GG랩 홈의 "받은 코드 붙여넣기"에 넣어서 열어요. 친구가 답장을 보내면 아래에 붙여 넣어 주세요.</span>`
-    : `<button type="button" class="btn ghost sm" data-share="${v.id}" style="align-self:flex-start">리뷰 부탁 링크 만들기</button>`}
+    <div class="copyrow"><input readonly id="shUrl" value="${esc(v.share)}" aria-label="리뷰 부탁 링크"><button type="button" class="btn sm" data-copy="shUrl">복사</button></div>
+      <span class="mute" style="font-size:13px">${v.kind === 'code' ? '리플레이 코드가 링크에 들어 있어요. ' : '영상 파일은 링크에 안 담겨요. 디스코드 같은 곳으로 파일도 같이 보내 주세요. '}복사해서 카톡이나 디스코드로 보내면, 친구는 GG랩 게시판 맨 위 "친구가 보낸 리뷰 부탁 열기"에 넣어서 열어요. 친구가 답장을 보내면 아래에 붙여 넣어 주세요.</span>
     <form id="pf" class="copyrow"><input name="r" placeholder="친구가 보낸 답장 링크 붙여넣기" aria-label="친구가 보낸 답장 링크" autocomplete="off"><button class="btn ghost sm">가져오기</button></form></div>`;
 }
 async function makeShare(id) {
