@@ -42,7 +42,7 @@ const expect = (c, m) => { if (!c) throw new Error(m); };
       expect((await p.locator('#tNow').innerText()) !== t0, '재생해도 시간이 그대로');
     });
     await step(vp, '리뷰: 드로잉 + 댓글 저장', async () => {
-      const cv = await p.locator('#cv').boundingBox();
+      await p.locator('#cv').scrollIntoViewIfNeeded(); const cv = await p.locator('#cv').boundingBox();
       await p.mouse.move(cv.x + 40, cv.y + 40); await p.mouse.down(); await p.mouse.move(cv.x + 120, cv.y + 90, { steps: 4 }); await p.mouse.up();
       await p.fill('#cmt', '점검용 댓글'); await p.locator('#cf button:not([type=button])').click();
       expect(await p.locator('.cmt', { hasText: '점검용 댓글' }).count() === 1, '댓글이 안 보임');

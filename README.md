@@ -2,7 +2,8 @@
 
 - 파일: index.html, app.css, app.js, icons.js
 - 로컬에서 보기: 이 폴더에서 `python3 -m http.server` 후 http://localhost:8000
-- 화면 주소: #home, #review, #upload, #board, #profile, #points, #alerts, #start, #done
+- 메뉴: 홈(#home) · 내 영상(#mine) · 리뷰하기(#board) · 내 정보(#profile, 포인트 #points 포함)
+- 그 밖의 화면: #review(영상 보기·리뷰), #upload, #alerts, #start, #done, #login
 - 아이콘: icons.js 한 곳에 모아 둠. 아이콘 스타일(A/B/C)이 정해지면 이 파일만 바꾸면 됨.
 - 데이터: 지금은 예시 데이터 + 브라우저 localStorage(키 gglab.v1). 서버, 로그인, 실제 AI 사망 장면 분석은 아직 없음.
 - 업로드한 영상은 그 브라우저 탭 안에서만 재생됨(새로고침하면 파일은 사라지고 댓글은 남음).

@@ -86,6 +86,10 @@ const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('
 const addPts = (a, t) => { S.points += a; S.log.unshift({ d: today(), t, a }); save(); };
 
 /* ---------- 알림 ---------- */
+const prefsBox = () => `<div class="panel" style="max-width:640px"><h2 style="margin-bottom:6px">알림 설정</h2>
+    ${[['새 피드백', '내 영상에 댓글이 달리면'], ['이해했어요', '내가 남긴 피드백을 상대가 확인하면'], ['포인트·등급', '적립, 도움이 됐어요, 등급 상승'], ['리뷰 요청 마감', '내 요청이 리뷰 없이 끝나기 전'], ['새 리뷰 요청', '내 영웅의 요청이 올라오면']]
+      .map(([n, d]) => `<label class="sw"><span><b>${n}</b><br><span class="mute">${d}</span></span><input type="checkbox" data-pref="${n}" ${S.prefs[n] ? 'checked' : ''}></label>`).join('')}
+    <p class="mute" style="margin:10px 0 0">받는 곳: 앱 푸시 · Discord DM · 이메일. 새벽 1시~오전 9시 알림은 모아 두었다가 아침에 한 번에 보내요.</p></div>`;
 const ALERTS = [
   { g: '오늘', k: '피드백', ic: 'chat', c: '#FF8A3D', t: '탱커하는친구님이 킹스 로우 영상 03:42에 "고칠 점"을 남겼어요', s: '궁 쓰고 바로 앞으로 나가서 잘렸어…', ago: '10분 전', go: 'review' },
   { g: '오늘', k: '피드백', ic: 'chat', c: '#4CC9FF', t: '다이아힐러님이 리뷰를 마쳤어요 · 댓글 4개, 드로잉 1개', s: '킹스 로우 · 라인하르트', ago: '1시간 전', go: 'review' },
@@ -97,12 +101,15 @@ const ALERTS = [
 const unread = () => ALERTS.filter((a, i) => i < 3 && !S.read[i] && !S.read.all).length;
 
 /* ---------- 머리글 ---------- */
-const NAV = [['home', '홈', 'home'], ['review', '내 영상', 'video'], ['board', '리뷰 요청 게시판', 'board'], ['profile', '내 프로필', 'user']];
+const NAV = [['home', '홈', 'home'], ['mine', '내 영상', 'video'], ['board', '리뷰하기', 'board'], ['profile', '내 정보', 'user']];
+/* 메뉴에 없는 화면은 어느 메뉴 안에 있는지 */
+const navOf = r => r === 'review' ? (vidOf(R.vid)?.owner === 'me' ? 'mine' : 'board') : r === 'done' ? 'board' : r === 'points' ? 'profile' : r;
 function chrome(route) {
+  route = navOf(route);
   $('#logo').innerHTML = I.logo;
   $('#nav').innerHTML = NAV.map(([h, n, ic]) => `<a href="#${h}" ${route === h ? 'aria-current="page"' : ''}>${I[ic]}<span>${n}</span></a>`).join('');
-  $('#tabbar').innerHTML = [NAV[0], NAV[2], ['upload', '올리기', 'upload'], NAV[1], ['profile', '프로필', 'user']]
-    .map(([h, n, ic]) => `<a href="#${h}" class="${h === 'upload' ? 'up' : ''}" ${route === h ? 'aria-current="page"' : ''}>${I[ic]}${n.replace('리뷰 요청 ', '')}</a>`).join('');
+  $('#tabbar').innerHTML = [NAV[0], NAV[1], ['upload', '올리기', 'upload'], NAV[2], NAV[3]]
+    .map(([h, n, ic]) => `<a href="#${h}" class="${h === 'upload' ? 'up' : ''}" ${route === h ? 'aria-current="page"' : ''}>${I[ic]}${n}</a>`).join('');
   $('#ptsTop').textContent = S.points + 'P';
   $('#bell').innerHTML = I.bell + `<span class="dot">${unread() || ''}</span>`;
   $('#upTop').innerHTML = I.upload + '영상 올리기';
@@ -114,10 +121,18 @@ const pip = s => s.split('').map(c => `<i style="background:${c === 'o' ? '#3DF0
 function home() {
   const act = S.fixes.filter(f => !f.done);
   const feed = S.comments.filter(c => !c.ai && !c.mine && vidOf(c.vid)?.owner === 'me').slice(0, 4);
+  const newFb = feed.filter(c => !S.acked[c.id]).length;
+  const waiting = S.videos.filter(v => v.owner !== 'me' && !v.link).length;
+  const todo = [
+    [I.chat, newFb ? `새 피드백 ${newFb}개 확인하기` : '새 피드백 다 확인했어요', '이해했어요를 누르면 리뷰어에게 알려 줘요', '#fbList', newFb],
+    [I.goal, act.length ? '방금 한 판 기록하기' : '고칠 점 고르기', act.length ? '고칠 점을 지켰는지 한 번 눌러요' : '내 영상 피드백에서 "추적하기"를 눌러요', act.length ? '#gf' : '#mine', act.length],
+    [I.board, `리뷰 기다리는 영상 ${waiting}개`, '리뷰하면 포인트가 쌓여요', '#board', waiting]];
   return `
+  <div class="head"><h1>오늘 할 일</h1><a href="#upload">+ 새 영상 올리기</a></div>
+  <section class="todo">${todo.map(([ic, t, d, h, on]) => `<a class="panel" href="${h}" ${h.startsWith('#') && h.length > 1 && !['#board', '#mine'].includes(h) ? `data-jump="${h.slice(1)}"` : ''} style="${on ? '' : 'opacity:.6'}"><span class="ic">${ic}</span><span><b>${t}</b><br><span class="mute">${d}</span></span></a>`).join('')}</section>
   <section class="cols">
     <div class="stackv">
-      <div class="head"><h1>이번 주 고칠 점 ${act.length > 3 ? 3 : act.length}개</h1><span class="mute">리뷰 댓글에서 "추적하기"를 누른 고칠 점이에요 · 5판 연속 지키면 해결</span></div>
+      <div class="head"><h2>이번 주 고칠 점 ${act.length > 3 ? 3 : act.length}개</h2><span class="mute">리뷰 댓글에서 "추적하기"를 누른 고칠 점이에요 · 5판 연속 지키면 해결</span></div>
       ${act.slice(0, 3).map((f, i) => `<div class="panel fix">
         <div class="rank num">${i + 1}</div>
         <div style="flex:1"><div class="t">${esc(f.title)}</div><div class="mute" style="font-size:14px">처음 지적 ${esc(f.since)} · 지금 ${streak(f)}판 연속 지킴</div>
@@ -125,12 +140,12 @@ function home() {
         <div class="r"><span class="mute">해결까지 <b style="color:var(--mint)">${5 - Math.min(5, streak(f))}판</b></span>${f.vid && vidOf(f.vid) ? `<a class="btn ghost sm" href="#review" data-go="${f.vid}" data-at="${f.at}">장면 보기</a>` : ''}</div>
       </div>`).join('') || '<div class="panel"><b>추적 중인 고칠 점이 없어요.</b> <span class="sub">내 영상 리뷰에서 "고칠 점" 댓글의 "추적하기"를 눌러 보세요.</span></div>'}
       ${act.length ? `<form class="panel stackv" id="gf" style="gap:10px">
-        <div class="head"><b style="font-size:17px">방금 한 판, 고칠 점 지켰나요?</b><a href="#profile">성장 그래프 보기</a></div>
+        <div class="head"><b style="font-size:17px">방금 한 판, 고칠 점 지켰나요?</b><a href="#profile">지난 기록 보기</a></div>
         ${act.map(f => `<div class="gchk"><span style="flex:1 1 200px">${esc(f.title)}</span><div class="seg">${[['1', '지켰어요'], ['0', '또 했어요']].map(([v, n]) => `<label class="pill ${v === '1' ? 'ok' : 'no'}"><input type="radio" name="${f.id}" value="${v}"><span>${n}</span></label>`).join('')}</div></div>`).join('')}
         <button class="btn" style="align-self:flex-end">이번 판 기록하기</button></form>` : ''}
       <div class="goal">${I.goal}<div style="flex:1"><b style="color:var(--mint)">다음 목표</b> · 한타 전에 생존기 남겨두기 <span class="mute">(다음 5판에서 확인)</span><div class="meter"><i style="width:40%"></i></div></div><span class="num" style="font-size:18px">2 / 5판</span></div>
     </div>
-    <aside class="stackv">
+    <aside class="stackv" id="fbList">
       <div class="head"><h2>새 피드백</h2><span class="mute">확인 안 함 ${feed.filter(c => !S.acked[c.id]).length}개</span></div>
       ${feed.map(c => `<div class="panel fb">
         <div class="row"><b>${esc(c.who)}</b><span class="mute">${esc(c.ago || '')}</span><span style="margin-left:auto">${chip(c.cat)}</span></div>
@@ -141,12 +156,18 @@ function home() {
     </aside>
   </section>`;
 }
-const vidCard = v => {
+function mine() {
+  const list = S.videos.filter(v => v.owner === 'me');
+  const where = v => S.board[v.id] ? '게시판에 올림' : v.share ? '친구에게 링크 보냄' : '나만 보기';
+  return `<div class="head"><div><h1>내 영상</h1><span class="sub">영상을 누르면 받은 피드백을 장면마다 볼 수 있어요</span></div><a class="btn" href="#upload">${I.upload}새 영상 올리기</a></div>
+  ${list.length ? `<div class="vids">${list.map(v => vidCard(v, where(v))).join('')}</div>` : `<div class="panel hero-s"><h2>아직 올린 영상이 없어요</h2><a class="btn" href="#upload">첫 영상 올리기</a></div>`}`;
+}
+const vidCard = (v, where) => {
   const n = cmtsOf(v.id), fb = n.filter(c => !c.ai).length, ai = n.filter(c => c.ai).length;
   return `<a class="vid" href="#review" data-go="${v.id}">
     <div class="thumb" style="background:linear-gradient(135deg,${v.thumb})">${I.play}
       <span class="chip" style="left:10px;top:10px">${esc(v.result)}</span><span class="chip num" style="right:10px;bottom:10px">${fmt(v.len)}</span></div>
-    <div class="b"><b>${esc(vTitle(v))}</b><span class="mute">${esc(v.tier)} · ${esc(v.date || '')}</span>
+    <div class="b"><b>${esc(vTitle(v))}</b><span class="mute">${esc(v.tier)} · ${esc(v.date || '')}${where ? ' · ' + esc(where) : ''}</span>
       <span style="font-size:14px"><span style="color:var(--gg2)">${fb ? '피드백 ' + fb + '개' : '리뷰 대기 중'}</span> <span class="mute">· AI 사망 장면 ${ai}개</span></span></div></a>`;
 };
 
@@ -160,8 +181,9 @@ function review() {
   const mineN = all.filter(c => c.mine), canSubmit = !own && mineN.length >= 3 && mineN.some(c => c.cat === '고칠 점');
   const revs = own ? [...new Set(all.filter(c => !c.ai && !c.mine).map(c => c.who))] : [];
   const others = S.videos.filter(x => x.owner === 'me');
-  return `<div class="head"><div><h1>${esc(vTitle(v))}</h1><span class="sub">${[own ? '내 영상' : v.owner + (v.link ? '님이 링크로 부탁한 리뷰' : '님의 리뷰 요청'), v.tier, v.result, fmt(v.len), v.code ? '리플레이 코드 ' + v.code : ''].filter(Boolean).map(esc).join(' · ')}</span></div>
-    ${own ? `<label class="f" style="flex-direction:row;align-items:center;gap:8px">다른 영상<select id="pickVid" style="width:auto">${others.map(x => `<option value="${x.id}" ${x.id === v.id ? 'selected' : ''}>${esc(vTitle(x))} · ${esc(x.date || '')}</option>`).join('')}</select></label>` : v.link ? '' : `<a class="btn ghost sm" href="#board">게시판으로</a>`}</div>
+  return `<a class="mute" href="#${own ? 'mine' : 'board'}" style="display:inline-block;margin-bottom:6px">← ${own ? '내 영상 목록' : '리뷰하기'}</a>
+  <div class="head"><div><h1>${esc(vTitle(v))}</h1><span class="sub">${[own ? '내 영상' : v.owner + (v.link ? '님이 링크로 부탁한 리뷰' : '님의 리뷰 요청'), v.tier, v.result, fmt(v.len), v.code ? '리플레이 코드 ' + v.code : ''].filter(Boolean).map(esc).join(' · ')}</span></div>
+    ${own ? `<label class="f" style="flex-direction:row;align-items:center;gap:8px">다른 영상<select id="pickVid" style="width:auto">${others.map(x => `<option value="${x.id}" ${x.id === v.id ? 'selected' : ''}>${esc(vTitle(x))} · ${esc(x.date || '')}</option>`).join('')}</select></label>` : ''}</div>
   ${v.link ? `<div class="panel" style="display:flex;gap:12px;align-items:end;flex-wrap:wrap"><span style="flex:1 1 260px"><b>가입 없이 리뷰해요.</b> <span class="sub">댓글은 이 기기에 저장되고, 다 달면 답장 링크로 ${esc(v.owner)}님에게 보내요.${v.code ? ' 리플레이 코드는 게임 → 경력 → 리플레이에서 넣어요.' : ''}</span></span>${ME ? `<span class="mute">${esc(ME.name)} 이름으로 남겨요</span>` : `<label class="f" style="width:200px">내 닉네임<input id="gName" maxlength="12" value="${esc(S.guest || '')}" placeholder="예: 탱커하는친구"></label>`}</div>` : ''}
   ${!own && v.q ? `<div class="panel"><span class="mute">요청한 사람이 가장 궁금한 점</span><div style="font-size:17px;font-weight:500">"${esc(v.q)}"</div></div>` : ''}
   <section class="cols">
@@ -368,15 +390,22 @@ function leaders() {
   for (const [k, n] of Object.entries(S.ratings || {})) { const [vid, who] = [k.slice(0, k.indexOf('|')), k.slice(k.indexOf('|') + 1)]; const r = m[who] || (m[who] = { name: who, reviews: 0, sum: 0, cnt: 0, vids: new Set() }); r.sum += n; r.cnt++; if (!REV.some(x => x[0] === who)) r.vids.add(vid); }
   return Object.values(m).map(r => ({ ...r, reviews: r.reviews || r.vids.size, avg: r.cnt ? r.sum / r.cnt : 0, score: (r.sum + 3.5 * 3) / (r.cnt + 3) })).sort((a, b) => b.score - a.score);
 }
-let B = { role: '전체', tier: '전체', sort: 'old' };
+let B = { role: '전체', tier: '전체', sort: 'old', tab: 'req' };
+const boardHead = () => `<div class="head"><div><h1>리뷰하기</h1><span class="sub">다른 사람 영상에 피드백을 남기면 포인트가 쌓여요</span></div></div>
+  <div class="seg" role="tablist">${[['req', '리뷰 요청'], ['mine', `내가 한 리뷰 ${S.myReviews.length}`]].map(([k, n]) => `<button role="tab" data-btab="${k}" aria-pressed="${B.tab === k}" aria-selected="${B.tab === k}">${n}</button>`).join('')}</div>`;
+function myReviews() {
+  return `<section class="stackv">${S.myReviews.length ? S.myReviews.map(r => `<div class="panel kv"><span><b>${esc(r.t)}</b><br><span class="mute">${esc(r.m)}</span></span><b class="num" style="color:var(--gold)">${esc(r.p)}</b></div>`).join('')
+    : '<div class="panel"><b>아직 남긴 리뷰가 없어요.</b> <span class="sub">리뷰 요청 탭에서 영상을 골라 보세요.</span></div>'}</section>`;
+}
 function board() {
-  const reqs = S.videos.filter(v => !v.link && (v.owner !== 'me' || S.board[v.id])).map(v => ({ ...v, ...(S.board[v.id] || {}), mine: v.owner === 'me', role: roleOf(v.hero) }))
+  if (B.tab === 'mine') return boardHead() + myReviews();
+  const reqs = S.videos.filter(v => !v.link && v.owner !== 'me').map(v => ({ ...v, ...(S.board[v.id] || {}), mine: v.owner === 'me', role: roleOf(v.hero) }))
     .filter(q => B.role === '전체' || q.role === B.role)
     .filter(q => B.tier === '전체' || tierVal(q.tier) <= tierVal(S.tier))
     .sort((a, b) => (!!b.boosted - !!a.boosted) || (B.sort === 'old' ? b.hours - a.hours : a.hours - b.hours));
   const ago = h => h < 1 ? '방금' : h < 24 ? h + '시간 전' : Math.floor(h / 24) + '일 전';
   const rk = S.helpfulCount >= 40 ? 'rank-tactician' : 'rank-analyst';
-  return `<div class="head"><h1>리뷰 요청 게시판</h1><span class="sub">리뷰를 기다리는 영상 ${reqs.length}개 · 리뷰하면 포인트가 쌓여요</span></div>
+  return `${boardHead()}
   <form id="pf" class="panel copyrow" style="flex-wrap:wrap"><label class="f" style="flex:1 1 260px">친구가 보낸 리뷰 부탁 열기 <span class="mute">카톡이나 디스코드로 받은 코드를 통째로 붙여 넣어요</span><input name="r" placeholder="GG랩 리뷰 코드예요… r=1abc" autocomplete="off"></label><button class="btn ghost sm" style="align-self:end">열기</button></form>
   <section class="cols">
     <div class="stackv">
@@ -393,10 +422,9 @@ function board() {
             <span class="chip" style="background:#111A30;color:${TC[q.tier.split(' ')[0]]}">${tierIc(q.tier)}${esc(q.tier)}</span>
             <span class="tag">${ROLE_IC[q.role]} ${esc(q.hero)}</span><span class="tag">${esc(q.map)}</span>${q.kind === 'clip' ? '<span class="tag">사망 장면만</span>' : ''}${q.kind === 'code' ? '<span class="tag">리플레이 코드만</span>' : q.code ? '<span class="tag">리플레이 코드 있음</span>' : ''}</div>
           <q>${esc(q.q)}</q>
-          <span class="mute">${q.mine ? '내 요청' : esc(q.owner)} · ${ago(q.hours)} · 리뷰 ${q.reviews}개</span>
+          <span class="mute">${esc(q.owner)} · ${ago(q.hours)} · 리뷰 ${q.reviews}개</span>
         </div>
-        <div class="r">${q.mine ? '<span class="mute">내 요청</span><a class="btn ghost sm" href="#review" data-go="' + q.id + '">받은 피드백</a>'
-          : `<span class="plus num">+${10 + (q.hours >= 24 ? 5 : 0)}P</span><a class="btn sm" href="#review" data-go="${q.id}">리뷰하기</a>`}</div>
+        <div class="r"><span class="plus num">+${10 + (q.hours >= 24 ? 5 : 0)}P</span><a class="btn sm" href="#review" data-go="${q.id}">리뷰하기</a></div>
       </div>`).join('') || '<p class="sub">조건에 맞는 요청이 없어요.</p>'}
     </div>
     <aside class="stackv">
@@ -444,8 +472,9 @@ function done() {
 const SHOP = [['우선 노출 24시간', 30, '내 리뷰 요청을 게시판 위쪽에 올려요. 먼저 눈에 띄어서 리뷰가 빨리 달려요.'], ['상위 리뷰어에게 요청', 80, '전술가 이상 리뷰어 중 같은 영웅을 하는 사람에게 직접 요청을 보내요.'], ['유료 기능 7일 체험', 100, 'AI "왜 죽었나" 초안, 긴 영상 보관, 성장 리포트를 7일 동안 써 봐요.'], ['닉네임 색 바꾸기', 150, '게시판과 댓글에서 닉네임을 등급 색으로 표시해요.']];
 function points() {
   const plus = S.log.filter(l => l.a > 0).reduce((a, l) => a + l.a, 0), minus = S.log.filter(l => l.a < 0).reduce((a, l) => a - l.a, 0);
-  return `<section class="panel" style="display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between">
-    <div><h1>내 리뷰 포인트</h1><div class="big num">${S.points}P</div><span class="sub">지금까지 +${plus}P 적립 · −${minus}P 사용 · 현금으로 바꿀 수 없어요</span></div>
+  return `<div class="head"><h1>내 정보</h1></div>${pTabs('points')}
+  <section class="panel" style="display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between">
+    <div><h2>내 리뷰 포인트</h2><div class="big num">${S.points}P</div><span class="sub">지금까지 +${plus}P 적립 · −${minus}P 사용 · 현금으로 바꿀 수 없어요</span></div>
     <a class="btn" href="#board">리뷰하고 포인트 받기</a></section>
   <section class="stackv"><h2>포인트 쓰기</h2><div class="shop">${SHOP.map(([n, c, d], i) => `<div class="panel"><div class="head"><b style="font-size:17px">${n}</b><span class="num" style="color:var(--gold);font-size:20px">${c}P</span></div><span class="sub" style="font-size:14px;flex:1">${d}</span>
       ${S.points >= c ? `<button class="btn sm" data-buy="${i}">사용하기</button>` : `<button class="btn ghost sm" disabled>${c - S.points}P 더 모으면 쓸 수 있어요</button>`}</div>`).join('')}</div></section>
@@ -478,6 +507,7 @@ function gameChart() {
 
 /* ---------- 프로필 ---------- */
 let P = { tab: 'growth' };
+const pTabs = (cur = P.tab) => `<div class="seg" role="tablist">${[['growth', '성장 기록'], ['reviewer', '리뷰어 활동'], ['points', '포인트'], ['prefs', '알림 설정']].map(([k, n]) => `<button role="tab" data-ptab="${k}" aria-pressed="${cur === k}" aria-selected="${cur === k}">${n}</button>`).join('')}</div>`;
 function profile() {
   const o = S.onb || { roles: ['탱커'], heroes: ['라인하르트', '자리야'], goal: '다이아' };
   const st = { '해결': ['#0F3026', '#3DF0A8'], '진행 중': ['#33200F', '#FF8A3D'], '새로 생김': ['#3A1524', '#FF7FA0'] };
@@ -491,8 +521,8 @@ function profile() {
     <span style="width:56px;display:inline-flex">${I['rank-analyst']}</span><span><b>분석가</b><br><span class="mute">리뷰어 등급</span></span></section>
   <section class="panel" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><span style="flex:1 1 260px">${ME ? `<b>${esc(ME.name)}</b> 계정으로 로그인돼 있어요. <span class="mute">이 기기에만 저장돼요.</span>` : `<b>손님으로 쓰는 중이에요.</b> <span class="mute">가입하면 지금 기록이 내 계정으로 옮겨져요.</span>`}</span>${ME ? '<button class="btn ghost sm" data-logout>로그아웃</button>' : '<a class="btn sm" href="#login">가입 · 로그인</a>'}</section>
   <div class="stats">${[[String(got.length), '받은 피드백', 'var(--ink)'], [String(S.fixes.filter(f => f.done).length), '해결한 고칠 점', 'var(--mint)'], [String(S.myReviews.length + 8), '리뷰해 준 영상', 'var(--cy)'], [S.points + 'P', '리뷰 포인트', 'var(--gold)']].map(([v, l, c]) => `<div class="panel stat"><span class="num" style="color:${c}">${v}</span><span class="mute">${l}</span></div>`).join('')}</div>
-  <div class="seg" role="tablist">${[['growth', '성장 기록'], ['reviewer', '리뷰어 활동']].map(([k, n]) => `<button role="tab" data-ptab="${k}" aria-pressed="${P.tab === k}" aria-selected="${P.tab === k}">${n}</button>`).join('')}</div>
-  ${P.tab === 'growth' ? `${gameChart()}<section class="cols"><div class="panel stackv"><h2>고칠 점 기록</h2><span class="sub" style="font-size:14px">같은 고칠 점이 5판 연속 다시 지적되지 않으면 "해결"로 바뀌어요.</span>
+  ${pTabs()}
+  ${P.tab === 'prefs' ? prefsBox() : P.tab === 'growth' ? `${gameChart()}<section class="cols"><div class="panel stackv"><h2>고칠 점 지난 기록</h2><span class="sub" style="font-size:14px">같은 고칠 점이 5판 연속 다시 지적되지 않으면 "해결"로 바뀌어요.</span>
       ${fx.map(([s, t, m, p]) => `<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid #1A2440"><span class="chip" style="background:${st[s][0]};color:${st[s][1]}">${s}</span><div style="flex:1 1 200px"><b>${t}</b><div class="mute">${m}</div></div><div class="pips" aria-label="최근 5판 중 지적 없이 지나간 판 ${p.split('o').length - 1}개">${pip(p)}</div></div>`).join('')}
       <div class="legend"><span><i style="background:#3DF0A8"></i>지적 없이 지나간 판</span><span><i style="background:#FF8A3D"></i>다시 지적된 판</span><span><i style="background:#24345A"></i>아직 안 한 판</span></div></div>
     <aside class="panel"><h2 style="margin-bottom:8px">칭찬 많이 받은 플레이</h2>${[['고지대 먼저 잡기', 6], ['방벽으로 저격 각 막기', 4], ['궁 연계 콜', 3]].map(([n, c]) => `<div class="kv"><span>${n}</span><b class="num" style="color:var(--cy)">×${c}</b></div>`).join('')}
@@ -511,10 +541,7 @@ function alerts() {
     <div class="seg">${['전체', '피드백', '포인트', '시스템'].map(n => `<button data-atab="${n}" aria-pressed="${A.tab === n}">${n}</button>`).join('')}</div>
     ${['오늘', '이번 주'].map(g => { const l = items.filter(a => a.g === g); return l.length ? `<h3 class="sub">${g}</h3>` + l.map(a => `<a class="noti ${a.un ? 'un' : ''}" href="#${a.go}" data-read="${a.i}" ${a.go === 'review' ? 'data-go="v1"' : ''}><span class="ic" style="color:${a.c}">${I[a.ic]}</span><span style="flex:1"><b style="font-weight:${a.un ? 700 : 500}">${a.t}</b><br><span class="mute">${a.s}</span></span><span class="mute" style="white-space:nowrap">${a.ago}</span></a>`).join('') : ''; }).join('')}
   </div>
-  <aside class="panel"><h2 style="margin-bottom:6px">알림 설정</h2>
-    ${[['새 피드백', '내 영상에 댓글이 달리면'], ['이해했어요', '내가 남긴 피드백을 상대가 확인하면'], ['포인트·등급', '적립, 도움이 됐어요, 등급 상승'], ['리뷰 요청 마감', '내 요청이 리뷰 없이 끝나기 전'], ['새 리뷰 요청', '내 영웅의 요청이 올라오면']]
-      .map(([n, d]) => `<label class="sw"><span><b>${n}</b><br><span class="mute">${d}</span></span><input type="checkbox" data-pref="${n}" ${S.prefs[n] ? 'checked' : ''}></label>`).join('')}
-    <p class="mute" style="margin:10px 0 0">받는 곳: 앱 푸시 · Discord DM · 이메일. 새벽 1시~오전 9시 알림은 모아 두었다가 아침에 한 번에 보내요.</p></aside></section>`;
+  <aside class="panel"><h2 style="margin-bottom:6px">알림 설정</h2><p class="sub" style="margin:0 0 10px">어떤 알림을 받을지는 내 정보에서 바꿔요.</p><a class="btn ghost sm" href="#profile" data-ptab-go="prefs">알림 설정 열기</a></aside></section>`;
 }
 
 /* ---------- 시작하기 ---------- */
@@ -692,7 +719,7 @@ function shareBox(v) {
   if (!v.share) return `<div class="panel" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 14px"><span style="flex:1 1 240px">친구·팀원에게도 부탁하고 싶나요? <span class="mute">가입 없이 링크만 열면 돼요</span></span><button type="button" class="btn ghost sm" data-share="${v.id}">리뷰 부탁 링크 만들기</button></div>`;
   return `<div class="panel stackv" style="gap:10px"><div class="head"><b style="font-size:17px">친구·팀원에게 리뷰 부탁하기</b><span class="mute">가입 없이 링크만 열면 돼요</span></div>
     <div class="copyrow"><input readonly id="shUrl" value="${esc(v.share)}" aria-label="리뷰 부탁 링크"><button type="button" class="btn sm" data-copy="shUrl">복사</button></div>
-      <span class="mute" style="font-size:13px">${v.kind === 'code' ? '리플레이 코드가 링크에 들어 있어요. ' : '영상 파일은 링크에 안 담겨요. 디스코드 같은 곳으로 파일도 같이 보내 주세요. '}복사해서 카톡이나 디스코드로 보내면, 친구는 GG랩 게시판 맨 위 "친구가 보낸 리뷰 부탁 열기"에 넣어서 열어요. 친구가 답장을 보내면 아래에 붙여 넣어 주세요.</span>
+      <span class="mute" style="font-size:13px">${v.kind === 'code' ? '리플레이 코드가 링크에 들어 있어요. ' : '영상 파일은 링크에 안 담겨요. 디스코드 같은 곳으로 파일도 같이 보내 주세요. '}복사해서 카톡이나 디스코드로 보내면, 친구는 GG랩 "리뷰하기" 맨 위 "친구가 보낸 리뷰 부탁 열기"에 넣어서 열어요. 친구가 답장을 보내면 아래에 붙여 넣어 주세요.</span>
     <form id="pf" class="copyrow"><input name="r" placeholder="친구가 보낸 답장 링크 붙여넣기" aria-label="친구가 보낸 답장 링크" autocomplete="off"><button class="btn ghost sm">가져오기</button></form></div>`;
 }
 async function makeShare(id) {
@@ -785,7 +812,7 @@ function logout() {
 }
 
 /* ---------- 라우터 ---------- */
-const VIEWS = { home, review, upload, board, profile, points, alerts, start, done, login };
+const VIEWS = { home, mine, review, upload, board, profile, points, alerts, start, done, login };
 const route = () => { const h = location.hash.slice(1); return VIEWS[h] ? h : 'home'; };
 function render() {
   const r = route(); clearInterval(tick); R.playing = false;
@@ -832,7 +859,10 @@ document.addEventListener('click', e => {
   if (d.q) { const q = $('#qBox'); q.value = (q.value ? q.value + ' ' : '') + `${d.q} 쪽을 봐주세요.`; }
   if (d.role) { B.role = d.role; render(); }
   if (d.buy) { const [n, c] = SHOP[d.buy]; if (S.points >= c) { addPts(-c, n); render(); toast(`${n} 사용 완료 · −${c}P`); } }
-  if (d.ptab) { P.tab = d.ptab; render(); }
+  if (d.ptab) { if (d.ptab === 'points') { location.hash = 'points'; return; } P.tab = d.ptab; if (route() !== 'profile') location.hash = 'profile'; else render(); }
+  if (d.ptabGo) P.tab = d.ptabGo;
+  if (d.btab) { B.tab = d.btab; render(); }
+  if (d.jump) { e.preventDefault(); const el = document.getElementById(d.jump); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
   if (d.atab) { A.tab = d.atab; render(); }
   if (t.hasAttribute('data-readall')) { S.read.all = true; save(); render(); }
   if (d.read) { S.read[d.read] = true; save(); }

@@ -22,6 +22,6 @@ function chromeOpts() {
     if (fs.existsSync(p)) return { executablePath: p };
   return {};
 }
-const ROUTES = ['home', 'review', 'upload', 'board', 'profile', 'points', 'alerts', 'start', 'done'];
+const ROUTES = ['home', 'mine', 'review', 'upload', 'board', 'profile', 'points', 'alerts', 'start', 'done'];
 const VIEWPORTS = { desktop: { width: 1440, height: 1000 }, mobile: { width: 390, height: 844, isMobile: true, hasTouch: true } };
 module.exports = { ROOT, serve, playwright, chromeOpts, ROUTES, VIEWPORTS };
