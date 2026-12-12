@@ -1,0 +1,25 @@
+*{box-sizing:border-box}
+body{margin:0;padding:14px;background:#14121f;color:#ece9ff;font:14px/1.5 "Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.logo{font-weight:800;font-size:18px;letter-spacing:-.3px}.logo b{color:#ff8a3d}
+.status{display:flex;align-items:center;gap:6px;font-size:13px;padding:4px 10px;border-radius:99px;background:#221f33}
+.status i{width:8px;height:8px;border-radius:50%;background:#666}
+.status.on i{background:#ff4d5e;box-shadow:0 0 8px #ff4d5e}.status.on{color:#ffd6db}
+.card{background:#1d1a2c;border:1px solid #2e2a45;border-radius:14px;padding:14px;margin-bottom:12px}
+h2{font-size:14px;margin:0 0 8px}
+.big{width:100%;padding:14px;font-size:17px;font-weight:700;border:0;border-radius:12px;background:linear-gradient(135deg,#8b5cf6,#ff8a3d);color:#fff;cursor:pointer}
+.big.stop{background:#3a3550}
+.btn{padding:8px 14px;border-radius:10px;border:1px solid #4b4570;background:#2a2640;color:#ece9ff;font-weight:600;cursor:pointer}
+.btn:disabled{opacity:.4;cursor:default}.btn.ghost{background:transparent}.btn.sm{padding:4px 10px;font-size:12px}.btn.wide{width:100%;margin-top:10px}
+.row{display:flex;align-items:center;gap:10px;margin-top:10px}.row.between{justify-content:space-between;margin-top:0}
+.key{color:#a9a3c9;font-size:13px}kbd{background:#2a2640;border:1px solid #4b4570;border-radius:6px;padding:1px 7px;font-family:inherit}
+.hint{color:#a9a3c9;margin:10px 0 0}.hint.small{font-size:12px;margin-top:6px}
+.msg{min-height:20px;margin:10px 0 0;font-weight:600;color:#9ef0b5}.msg.err{color:#ff9aa5}
+.opt{display:flex;align-items:center;justify-content:space-between;margin:6px 0}
+select{background:#2a2640;color:#ece9ff;border:1px solid #4b4570;border-radius:8px;padding:5px 8px;font:inherit}
+.opt.check{justify-content:flex-start;gap:8px}em{font-style:normal;font-size:11px;background:#ff8a3d;color:#1d1a2c;border-radius:6px;padding:0 6px;margin-left:4px;font-weight:700}
+ul{list-style:none;margin:0;padding:0;max-height:180px;overflow:auto}
+li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid #2e2a45;font-size:12px}
+li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}li a{color:#c4b5fd;cursor:pointer;flex:none}
+li.empty{color:#6f6990;justify-content:center}
+#preview{position:fixed;width:2px;height:2px;opacity:0;left:-10px;top:-10px}

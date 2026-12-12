@@ -1,0 +1,26 @@
+{
+  "name": "gglab-recorder",
+  "productName": "GG랩 녹화기",
+  "version": "0.1.0",
+  "description": "오버워치 플레이를 계속 녹화해 두고, 단축키나 죽음 감지로 방금 장면을 클립으로 저장해요.",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win zip --x64"
+  },
+  "dependencies": {
+    "fix-webm-duration": "1.0.6"
+  },
+  "devDependencies": {
+    "electron": "45.7.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "gg.gglab.recorder",
+    "productName": "GGLab Recorder",
+    "files": ["main.js", "preload.js", "index.html", "renderer.js", "style.css", "node_modules/fix-webm-duration/**"],
+    "win": { "signAndEditExecutable": false },
+    "artifactName": "GGLab-Recorder-${version}-win-x64.${ext}"
+  }
+}
