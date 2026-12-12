@@ -116,6 +116,78 @@ function chrome(route) {
   const ac = $('#acct'); if (ac) { ac.textContent = ME ? ME.name : '로그인'; ac.setAttribute('aria-current', route === 'login' ? 'page' : 'false'); ac.href = ME ? '#profile' : '#login'; }
 }
 
+/* ---------- AI 코치 (비서): 받은 리뷰와 고칠 점 기록을 이 기기에서 읽고 규칙으로 답해요. 나중에 진짜 AI로 바꿀 때는 coachAnswer만 바꾸면 돼요 ---------- */
+const TIPS = {
+  '궁 타이밍': '궁 쓰기 전에 적 생존기(수면총·무적기)가 빠졌는지 한 번만 보고 눌러요.',
+  '한타 진입': '들어가기 전에 뒤를 한 번 보고, 힐러가 따라올 수 있을 때만 들어가요.',
+  '포지션': '서 있을 때마다 "바로 옆에 숨을 벽이 있나?"를 확인해요.',
+  '시야·각': '저격수가 보이는 긴 직선 통로에는 오래 서 있지 않아요.',
+  '스킬 낭비': '스킬은 다 닳기 전에 내리고, 꼭 필요한 순간까지 아껴 둬요.',
+  '쿨다운': '한타 시작 전에는 생존기 하나는 꼭 남겨 둬요.',
+  '소통': '스킬 쓰기 전에 짧게 콜 한마디 ("궁 있어요", "들어가요")를 해요.'
+};
+const COACH_Q = [['today', '다음 판에 뭘 할까?'], ['repeat', '내가 자주 하는 실수는?'], ['progress', '요즘 나아졌어?'], ['good', '내가 잘하는 건?'], ['video', '최근 영상 요약해 줘']];
+let COACH = (() => { try { return JSON.parse(sessionStorage.getItem('gglab.coach')) || []; } catch (e) { return []; } })();
+const coachSave = () => { try { sessionStorage.setItem('gglab.coach', JSON.stringify(COACH.slice(-6))); } catch (e) {} };
+const gotFb = () => S.comments.filter(c => !c.ai && !c.mine && vidOf(c.vid)?.owner === 'me');
+function topicCount(list) {
+  const m = {};
+  list.forEach(c => topicsOf(c).forEach(t => { const x = m[t] || (m[t] = { n: 0, vids: new Set(), who: new Set(), first: c }); x.n++; x.vids.add(c.vid); x.who.add(c.who); }));
+  return Object.entries(m).sort((a, b) => b[1].n - a[1].n || b[1].vids.size - a[1].vids.size);
+}
+const tipOf = tags => TIPS[(tags || []).find(t => TIPS[t])] || '';
+function coachGreet() {
+  const name = esc(S.me || '플레이어'), newFb = gotFb().filter(c => !S.acked[c.id]).length;
+  const act = S.fixes.filter(f => !f.done), top = topicCount(gotFb().filter(c => c.cat === '고칠 점'))[0];
+  const a = newFb ? `${name}님, 새 피드백 <b>${newFb}개</b>가 와 있어요.` : `${name}님, 새 피드백은 다 확인했어요.`;
+  const b = top ? ` 리뷰어들이 제일 많이 짚은 건 <b>#${esc(top[0])}</b>이에요. 오늘은 이것 하나만 신경 써 봐요.` : act.length ? ` 오늘은 "${esc(act[0].title)}" 하나만 신경 써 봐요.` : ' 영상을 올리고 리뷰를 받으면 제가 정리해 드릴게요.';
+  return a + b;
+}
+function coachAnswer(k) {
+  const fb = gotFb(), bad = fb.filter(c => c.cat === '고칠 점'), act = S.fixes.filter(f => !f.done);
+  if (k === 'today') {
+    if (!act.length) { const t = topicCount(bad)[0]; return t ? `추적 중인 고칠 점이 없어요. 리뷰에서 자주 나온 <b>#${esc(t[0])}</b> 댓글의 "추적하기"를 눌러 두면 판마다 챙겨 드릴게요.<br>팁: ${esc(TIPS[t[0]] || '')}` : '추적 중인 고칠 점이 없어요. 내 영상 리뷰에서 "고칠 점" 댓글의 "추적하기"를 눌러 주세요.'; }
+    const pick = [...act].sort((a, b) => (a.log.at(-1) ?? 0) - (b.log.at(-1) ?? 0) || streak(a) - streak(b)).slice(0, 3);
+    return `다음 판에는 이 ${pick.length}가지만 기억해요.<ol class="cl">${pick.map(f => `<li><b>${esc(f.title)}</b>${f.log.at(-1) === 0 ? ' <span class="mute">(지난 판에 또 했어요)</span>' : ''}${tipOf(f.tags) ? `<br><span class="sub">${esc(tipOf(f.tags))}</span>` : ''}</li>`).join('')}</ol>끝나면 홈 아래에서 지켰는지 눌러 주세요.`;
+  }
+  if (k === 'repeat') {
+    const top = topicCount(bad).slice(0, 3); if (!top.length) return '아직 고칠 점 피드백이 없어서 반복되는 실수를 찾지 못했어요.';
+    const deaths = S.comments.filter(c => c.ai && vidOf(c.vid)?.owner === 'me').length;
+    return `받은 고칠 점 ${bad.length}개를 묶어 봤어요.<ol class="cl">${top.map(([t, x]) => `<li><b>#${esc(t)}</b> ${x.n}번 · 영상 ${x.vids.size}개 · 리뷰어 ${x.who.size}명 <button type="button" class="linkb" data-go="${x.first.vid}" data-at="${x.first.s}" data-href="#review">${fmt(x.first.s)} 장면</button></li>`).join('')}</ol>${top[0][1].vids.size > 1 ? `<b>#${esc(top[0][0])}</b>은 영상 여러 개에서 나왔어요. 버릇일 가능성이 커요.` : `<b>#${esc(top[0][0])}</b>부터 고치면 가장 효과가 클 거예요.`}${deaths ? ` <span class="mute">AI가 표시한 사망 장면도 ${deaths}곳 있어요.</span>` : ''}`;
+  }
+  if (k === 'progress') {
+    const g = S.games.slice(-3), p = S.games.slice(-6, -3), rate = a => a.length ? a.reduce((s, x) => s + x.k, 0) / Math.max(1, a.reduce((s, x) => s + x.n, 0)) : 0;
+    const now = Math.round(rate(g) * 100), before = Math.round(rate(p) * 100), solved = S.fixes.filter(f => f.done);
+    const best = [...act].sort((a, b) => streak(b) - streak(a))[0];
+    const trend = !g.length ? '아직 기록한 판이 없어요.' : !p.length ? `최근 판에서 고칠 점을 ${now}% 지켰어요.` : now > before ? `최근 3판에서 고칠 점을 <b>${now}%</b> 지켰어요. 그전(${before}%)보다 <b style="color:var(--mint)">좋아졌어요</b>.` : now < before ? `최근 3판은 <b>${now}%</b>로 그전(${before}%)보다 조금 떨어졌어요. 하나만 골라서 집중해 봐요.` : `최근 3판도 그전과 같은 <b>${now}%</b>예요.`;
+    return `${trend}${solved.length ? `<br>지금까지 고칠 점 <b>${solved.length}개</b>를 해결했어요 (${solved.slice(0, 2).map(f => `"${esc(f.title)}"`).join(', ')}).` : ''}${best && streak(best) ? `<br>"${esc(best.title)}"는 ${streak(best)}판 연속 지키는 중이에요. 해결까지 ${5 - Math.min(5, streak(best))}판 남았어요.` : ''}`;
+  }
+  if (k === 'good') {
+    const good = fb.filter(c => c.cat === '잘한 점'); if (!good.length) return '아직 "잘한 점" 피드백이 없어요. 리뷰가 더 쌓이면 알려 드릴게요.';
+    return `리뷰어들이 칭찬한 장면 ${good.length}개예요. 이건 계속 해요.<ul class="cl">${good.slice(0, 3).map(c => `<li>${esc(c.text)} <span class="mute">· ${esc(c.who)}</span></li>`).join('')}</ul>`;
+  }
+  if (k === 'video') {
+    const v = S.videos.filter(v => v.owner === 'me' && fb.some(c => c.vid === v.id))[0]; if (!v) return '아직 피드백을 받은 영상이 없어요.';
+    const cs = fb.filter(c => c.vid === v.id), n = cat => cs.filter(c => c.cat === cat).length, top = topicCount(cs.filter(c => c.cat === '고칠 점'))[0], goal = cs.find(c => c.cat === '다음 목표');
+    return `<b>${esc(vTitle(v))}</b> (${esc([v.date, v.result].filter(Boolean).join(', '))}) 영상이에요.<br>피드백 ${cs.length}개: 고칠 점 ${n('고칠 점')} · 잘한 점 ${n('잘한 점')} · 다음 목표 ${n('다음 목표')}.${top ? `<br>가장 많이 나온 고칠 점은 <b>#${esc(top[0])}</b> (${top[1].n}번)이에요.` : ''}${goal ? `<br>다음 목표: "${esc(goal.text)}"` : ''} <button type="button" class="linkb" data-go="${v.id}" data-href="#review">영상 보기</button>`;
+  }
+  return '아직 그 질문은 잘 몰라요. 아래 버튼 중에서 골라 주세요.';
+}
+const coachIntent = s => /오늘|다음|연습|뭐 ?하|할 ?일/.test(s) ? 'today' : /반복|자주|실수|버릇|문제/.test(s) ? 'repeat' : /나아|늘었|성장|기록|발전|좋아졌/.test(s) ? 'progress' : /잘한|장점|칭찬|잘하/.test(s) ? 'good' : /요약|영상|최근/.test(s) ? 'video' : '';
+function coachAsk(k, q) { COACH.push({ q, k }); COACH = COACH.slice(-6); coachSave(); const r = $('#coach'); if (r) { r.outerHTML = coachBox(); const l = $('#coach .clog'); if (l) l.scrollTop = l.scrollHeight; } }
+function coachBox() {
+  return `<section class="panel coach" id="coach" aria-label="AI 코치">
+    <div class="chead"><span class="cav" aria-hidden="true">GG</span><span><b>AI 코치</b> <span class="mute">받은 리뷰와 내 기록을 읽고 답해요</span></span>${COACH.length ? '<button type="button" class="btn ghost sm" data-coachclear style="margin-left:auto">대화 지우기</button>' : ''}</div>
+    <div class="clog" aria-live="polite">
+      <div class="cb">${coachGreet()}</div>
+      ${COACH.map(m => `<div class="cb me">${esc(m.q)}</div><div class="cb">${coachAnswer(m.k)}</div>`).join('')}
+    </div>
+    <div class="seg cq">${COACH_Q.map(([k, q]) => `<button type="button" class="pillb" data-coach="${k}">${q}</button>`).join('')}</div>
+    <form class="cin" id="coachF"><input name="q" maxlength="80" placeholder="코치에게 물어보기 (예: 오늘 뭐 연습해?)" aria-label="코치에게 물어보기" autocomplete="off"><button class="btn sm">보내기</button></form>
+    <span class="mute" style="font-size:12px">지금은 정해진 규칙으로 답하는 베타예요. 기록은 이 기기 밖으로 나가지 않아요.</span>
+  </section>`;
+}
+
 /* ---------- 홈 ---------- */
 const pip = s => s.split('').map(c => `<i style="background:${c === 'o' ? '#3DF0A8' : c === 'x' ? '#FF8A3D' : '#24345A'}"></i>`).join('');
 function home() {
@@ -130,6 +202,7 @@ function home() {
   return `
   <div class="head"><h1>오늘 할 일</h1><a href="#upload">+ 새 영상 올리기</a></div>
   <section class="todo">${todo.map(([ic, t, d, h, on]) => `<a class="panel" href="${h}" ${h.startsWith('#') && h.length > 1 && !['#board', '#mine'].includes(h) ? `data-jump="${h.slice(1)}"` : ''} style="${on ? '' : 'opacity:.6'}"><span class="ic">${ic}</span><span><b>${t}</b><br><span class="mute">${d}</span></span></a>`).join('')}</section>
+  ${coachBox()}
   <section class="cols">
     <div class="stackv">
       <div class="head"><h2>이번 주 고칠 점 ${act.length > 3 ? 3 : act.length}개</h2><span class="mute">리뷰 댓글에서 "추적하기"를 누른 고칠 점이에요 · 5판 연속 지키면 해결</span></div>
@@ -846,6 +919,9 @@ document.addEventListener('click', e => {
   if (d.copy) { const inp = $('#' + d.copy); if (inp) { inp.select(); const ok = () => toast('복사했어요'), fb = () => { try { document.execCommand('copy') ? ok() : toast('링크를 길게 눌러 복사해 주세요'); } catch (er) { toast('링크를 길게 눌러 복사해 주세요'); } }; navigator.clipboard?.writeText ? navigator.clipboard.writeText(inp.value).then(ok, fb) : fb(); } }
   if (d.qtag) { R.tags = R.tags.includes(d.qtag) ? R.tags.filter(x => x !== d.qtag) : [...R.tags, d.qtag]; t.setAttribute('aria-pressed', R.tags.includes(d.qtag)); }
   if (d.rate) { const k = R.vid + '|' + d.rate, n = +d.n; S.ratings[k] = S.ratings[k] === n ? 0 : n; if (!S.ratings[k]) delete S.ratings[k]; save(); rerender(); toast(S.ratings[k] ? `${d.rate}님에게 별점 ${n}점을 줬어요` : '별점을 지웠어요'); }
+  if (d.coach) { coachAsk(d.coach, COACH_Q.find(([k]) => k === d.coach)[1]); return; }
+  if (t.hasAttribute('data-coachclear')) { COACH = []; coachSave(); const r = $('#coach'); if (r) r.outerHTML = coachBox(); return; }
+  if (d.href && d.go) { R = { ...R, vid: d.go, t: +d.at || 0, cur: null, draft: [], tags: [], filter: '전체' }; location.hash = 'review'; return; }
   if (d.track) { const c = S.comments.find(x => x.id === d.track); if (c && !S.fixes.some(f => f.from === c.id)) { const dt = new Date(); S.fixes.push({ id: 'f' + Date.now(), from: c.id, title: (c.text || (c.tags || []).join(', ') || '고칠 점').slice(0, 40), vid: c.vid, at: c.s, tags: c.tags || [], since: `${dt.getMonth() + 1}월 ${dt.getDate()}일`, log: [] }); save(); rerender(); toast('홈에서 판마다 지켰는지 체크할 수 있어요'); } }
   if (d.umode) { U.mode = d.umode; render(); }
   if (d.seek) { e.preventDefault(); seekTo(d.seek); }
@@ -893,6 +969,7 @@ document.addEventListener('input', e => {
 document.addEventListener('submit', e => {
   e.preventDefault();
   if (e.target.id === 'pf') { const r = new FormData(e.target).get('r'); if (r) openShared(r).then(ok => { if (!ok) return; if (route() === 'review') render(); else location.hash = 'review'; }); }
+  if (e.target.id === 'coachF') { const q = String(new FormData(e.target).get('q') || '').trim(); if (!q) return; coachAsk(coachIntent(q), q.slice(0, 80)); $('#coachF input')?.focus(); return; }
   if (e.target.id === 'gf') {
     const fd = new FormData(e.target), picked = S.fixes.filter(f => !f.done && fd.get(f.id) !== null);
     if (!picked.length) { toast('지켰는지 하나 이상 골라 주세요'); return; }

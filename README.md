@@ -2,6 +2,7 @@
 
 - 파일: index.html, app.css, app.js, icons.js
 - 로컬에서 보기: 이 폴더에서 `python3 -m http.server` 후 http://localhost:8000
+- AI 코치: 홈 위쪽 대화 칸. 받은 리뷰와 고칠 점 기록을 규칙으로 읽고 답해요(진짜 AI 아님, 서버 없음). 코드는 app.js의 coachAnswer.
 - 메뉴: 홈(#home) · 내 영상(#mine) · 리뷰하기(#board) · 내 정보(#profile, 포인트 #points 포함)
 - 그 밖의 화면: #review(영상 보기·리뷰), #upload, #alerts, #start, #done, #login
 - 아이콘: icons.js 한 곳에 모아 둠. 아이콘 스타일(A/B/C)이 정해지면 이 파일만 바꾸면 됨.
