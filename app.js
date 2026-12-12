@@ -188,6 +188,35 @@ function coachBox() {
   </section>`;
 }
 
+
+/* ---------- 홈 꾸미기 (시안 A 선수 카드 · B 그림 타일 · C 계단 배너) ---------- */
+const HV = () => window.GG_HOME || 'A';
+const ring = (p, mid, c = 'var(--mint)', size = 64) => { const r = 26, L = 2 * Math.PI * r; return `<svg class="ring" viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><circle cx="32" cy="32" r="${r}" fill="none" stroke="#1E2C4A" stroke-width="7"/><circle cx="32" cy="32" r="${r}" fill="none" stroke="${c}" stroke-width="7" stroke-linecap="round" stroke-dasharray="${L * Math.max(0, Math.min(1, p))} ${L}" transform="rotate(-90 32 32)"/><text x="32" y="38" text-anchor="middle" class="num" fill="#EAF0FF" font-size="17">${mid}</text></svg>`; };
+const keepRate = () => { const g = S.games.slice(-5); return g.length ? g.reduce((s, x) => s + x.k, 0) / Math.max(1, g.reduce((s, x) => s + x.n, 0)) : 0; };
+function homeTop() {
+  const v = HV(), t = String(S.tier).split(' ')[0], role = ((S.onb && S.onb.roles) || ['탱커'])[0] || '탱커';
+  const solved = S.fixes.filter(f => f.done).length, kr = keepRate(), act = S.fixes.filter(f => !f.done);
+  if (v === 'A') return `<section class="hcard" style="--tc:${TC[t] || '#5FE0D0'}">
+    <div class="hc-tier" aria-hidden="true">${I['tier-' + TK[t]] || ''}</div>
+    <div class="hc-who"><span class="sub">오늘도 한 판 더, 반가워요</span><h1>${esc(S.me)}</h1>
+      <div class="hc-tags"><span style="color:var(--tc)">${esc(S.tier)}</span><span>${ROLE_IC[role] || ''}${esc(role)}</span><span>${I['rank-analyst']}분석가 리뷰어</span></div></div>
+    <div class="hc-stats">
+      <div>${ring(kr, Math.round(kr * 100) + '%')}<span>최근 5판<br>고칠 점 지킴</span></div>
+      <div><b class="num" style="color:var(--mint)">${solved}</b><span>해결한<br>고칠 점</span></div>
+      <div><b class="num" style="color:var(--gold)">${S.points}P</b><span>모은<br>포인트</span></div>
+    </div></section>`;
+  if (v === 'C') { const mine = S.videos.filter(x => x.owner === 'me').length, got = gotFb().length, near = act.length ? 5 - Math.max(...act.map(f => Math.min(5, streak(f)))) : 0;
+    return `<section class="hstairs">
+    <div class="hs-txt"><span class="hs-kick">${esc(S.tier)} · ${esc(role)}</span><h1>${esc(S.me)}님,<br>오늘도 <em>한 계단</em> 올라가요</h1>
+      <div class="hs-steps">
+        <span class="done"><i>1</i><b>영상 올리기</b><small>${mine}개 올림</small></span>
+        <span class="done"><i>2</i><b>피드백 받기</b><small>${got}개 받음</small></span>
+        <span class="now"><i>3</i><b>고칠 점 ${Math.min(3, act.length)}개</b><small>${act.length ? `제일 가까운 것 해결까지 ${near}판` : '추적할 것 고르기'}</small></span>
+      </div></div>
+    <img class="hs-art" src="bg/stairs.png" alt="" width="1600" height="1300"></section>`; }
+  return '';
+}
+
 /* ---------- 홈 ---------- */
 const pip = s => s.split('').map(c => `<i style="background:${c === 'o' ? '#3DF0A8' : c === 'x' ? '#FF8A3D' : '#24345A'}"></i>`).join('');
 function home() {
@@ -199,15 +228,16 @@ function home() {
     [I.chat, newFb ? `새 피드백 ${newFb}개 확인하기` : '새 피드백 다 확인했어요', '이해했어요를 누르면 리뷰어에게 알려 줘요', '#fbList', newFb],
     [I.goal, act.length ? '방금 한 판 기록하기' : '고칠 점 고르기', act.length ? '고칠 점을 지켰는지 한 번 눌러요' : '내 영상 피드백에서 "추적하기"를 눌러요', act.length ? '#gf' : '#mine', act.length],
     [I.board, `리뷰 기다리는 영상 ${waiting}개`, '리뷰하면 포인트가 쌓여요', '#board', waiting]];
-  return `
-  <div class="head"><h1>오늘 할 일</h1><a href="#upload">+ 새 영상 올리기</a></div>
-  <section class="todo">${todo.map(([ic, t, d, h, on]) => `<a class="panel" href="${h}" ${h.startsWith('#') && h.length > 1 && !['#board', '#mine'].includes(h) ? `data-jump="${h.slice(1)}"` : ''} style="${on ? '' : 'opacity:.6'}"><span class="ic">${ic}</span><span><b>${t}</b><br><span class="mute">${d}</span></span></a>`).join('')}</section>
+  const B2 = HV() === 'B', CTN = [newFb, act.length, waiting], CC = ['var(--cy)', 'var(--gg2)', 'var(--mint)'];
+  return `${homeTop()}<div class="${B2 ? 'hv-b' : ''}">
+  <div class="head"><h1>${B2 ? `${I.goal}` : ''}오늘 할 일</h1><a href="#upload">+ 새 영상 올리기</a></div>
+  <section class="todo">${todo.map(([ic, t, d, h, on], i) => `<a class="panel" href="${h}" ${h.startsWith('#') && h.length > 1 && !['#board', '#mine'].includes(h) ? `data-jump="${h.slice(1)}"` : ''} style="--tc:${CC[i]};${on ? '' : 'opacity:.6'}"><span class="ic">${ic}${B2 && CTN[i] ? `<em class="num">${CTN[i]}</em>` : ''}</span><span><b>${t}</b><br><span class="mute">${d}</span></span></a>`).join('')}</section>
   ${coachBox()}
   <section class="cols">
     <div class="stackv">
       <div class="head"><h2>이번 주 고칠 점 ${act.length > 3 ? 3 : act.length}개</h2><span class="mute">리뷰 댓글에서 "추적하기"를 누른 고칠 점이에요 · 5판 연속 지키면 해결</span></div>
       ${act.slice(0, 3).map((f, i) => `<div class="panel fix">
-        <div class="rank num">${i + 1}</div>
+        ${B2 ? `<div class="fring">${ring(streak(f) / 5, streak(f) + '/5', 'var(--mint)', 62)}</div>` : `<div class="rank num">${i + 1}</div>`}
         <div style="flex:1"><div class="t">${esc(f.title)}</div><div class="mute" style="font-size:14px">처음 지적 ${esc(f.since)} · 지금 ${streak(f)}판 연속 지킴</div>
           <div class="seg" style="margin-top:6px;align-items:center">${(f.tags || []).map(t => `<span class="tag">#${esc(t)}</span>`).join('')}<span class="pips" style="margin-left:4px" aria-label="최근 판 기록">${pip(pipStr(f))}</span></div></div>
         <div class="r"><span class="mute">해결까지 <b style="color:var(--mint)">${5 - Math.min(5, streak(f))}판</b></span>${f.vid && vidOf(f.vid) ? `<a class="btn ghost sm" href="#review" data-go="${f.vid}" data-at="${f.at}">장면 보기</a>` : ''}</div>
@@ -221,13 +251,13 @@ function home() {
     <aside class="stackv" id="fbList">
       <div class="head"><h2>새 피드백</h2><span class="mute">확인 안 함 ${feed.filter(c => !S.acked[c.id]).length}개</span></div>
       ${feed.map(c => `<div class="panel fb">
-        <div class="row"><b>${esc(c.who)}</b><span class="mute">${esc(c.ago || '')}</span><span style="margin-left:auto">${chip(c.cat)}</span></div>
+        <div class="row">${B2 ? `<span class="ava" style="--ac:${CAT[c.cat][0]}">${esc(c.who.slice(0, 1))}</span>` : ''}<b>${esc(c.who)}</b><span class="mute">${esc(c.ago || '')}</span><span style="margin-left:auto">${chip(c.cat)}</span></div>
         <p>${esc(c.text)}</p>
         <div class="row"><a class="btn ghost sm" href="#review" data-go="${c.vid}" data-at="${c.s}">${fmt(c.s)} 장면으로</a>
           <span style="margin-left:auto">${S.acked[c.id] ? '<span class="ok">이해했어요 ✓</span>' : `<button class="btn ghost sm" data-ack="${c.id}">이해했어요</button>`}</span></div>
       </div>`).join('')}
     </aside>
-  </section>`;
+  </section></div>`;
 }
 function mine() {
   const list = S.videos.filter(v => v.owner === 'me');
